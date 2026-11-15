@@ -27,6 +27,37 @@ it cannot be encoded in the recipe (including certain iced and cold-brew recipes
 status and accessory checks use the latest cloud data, which may not reflect a
 subsequent change on the machine; milk accessory checks cover known recipe keys.
 
+## Barista — MCP App demo (`src/McpBarista`)
+
+A second, standalone MCP server that showcases **[MCP Apps](https://modelcontextprotocol.io/extensions/apps/overview)**
+(extension `io.modelcontextprotocol/ui`): it serves an interactive HTML touchscreen of a
+simulated coffee machine (`ui://barista/machine`, MIME `text/html;profile=mcp-app`) from
+which you can launch beverages directly, without going through the chat.
+
+```sh
+dotnet run --project src/McpBarista
+```
+
+The server listens on `http://localhost:5200/mcp` (streamable HTTP, matching the `barista`
+entry in `.vscode/mcp.json`; override with `--urls`). Ask an MCP Apps-capable client (e.g.
+recent VS Code) to *"show the coffee machine"* — the `show_coffee_machine` tool opens the
+screen. Tools: `show_coffee_machine`, `barista_brew`, `barista_stop`, `barista_power`,
+`barista_refill`, plus the app-only `barista_get_state` used by the UI to poll brewing
+progress. The on-screen machine is an in-memory simulation (levels, counters, brew timing) —
+no credentials or real hardware required.
+
+### Optional bridge to the real machine
+
+If the `DELONGHI_EMAIL` and `DELONGHI_PASSWORD` environment variables are set when the
+server starts, Barista enables a bridge to the real De'Longhi machine: `barista_brew`,
+`barista_stop` and `barista_power` are forwarded to the Coffee Link cloud (same Ayla
+client as `src/McpDelonghi`) in addition to updating the simulated screen. Barista menu
+ids are mapped to real recipe keys in `DelonghiBridge.BeverageKeyMap` (e.g.
+`lungo → long_coffee`, `latte_macchiato → latte_macch`); `ristretto` has no real recipe
+and returns an explicit error. Tank levels, refill and brew progress remain simulated.
+
+Run its tests with `dotnet test tests/McpBarista.Tests/McpBarista.Tests.csproj`.
+
 ## Prerequisites
 
 - .NET 11 SDK

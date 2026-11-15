@@ -1,0 +1,671 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Barista — Machine à café</title>
+<style>
+  :root {
+    --mc-bg: #0d0a08;
+    --mc-screen: #16110d;
+    --mc-card: #221a14;
+    --mc-card-hover: #2d2219;
+    --mc-accent: #d59b5c;
+    --mc-accent-dark: #8a5a2b;
+    --mc-text: #f3e9dd;
+    --mc-muted: #a08c77;
+    --mc-danger: #e05d4b;
+    --mc-ok: #7dc98f;
+    --radius: 14px;
+    font-size: 15px;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { background: transparent; }
+  body {
+    font-family: var(--font-sans, "Segoe UI", system-ui, sans-serif);
+    color: var(--mc-text);
+    display: flex;
+    justify-content: center;
+    padding: 8px;
+    -webkit-user-select: none; user-select: none;
+  }
+
+  /* ----- Châssis de la machine ----- */
+  .machine {
+    width: 100%;
+    max-width: 660px;
+    border-radius: 26px;
+    padding: 14px;
+    background: linear-gradient(145deg, #3d3d42 0%, #26262a 45%, #1b1b1e 100%);
+    box-shadow: inset 0 1px 0 rgba(255,255,255,.18), 0 14px 34px rgba(0,0,0,.5);
+  }
+  .screen {
+    position: relative;
+    border-radius: var(--radius);
+    background:
+      radial-gradient(130% 90% at 50% -10%, rgba(213,155,92,.14), transparent 55%),
+      var(--mc-screen);
+    border: 1px solid rgba(255,255,255,.06);
+    overflow: hidden;
+    min-height: 430px;
+  }
+
+  /* ----- Barre supérieure ----- */
+  header {
+    display: flex; align-items: center; gap: 14px;
+    padding: 12px 16px;
+    border-bottom: 1px solid rgba(255,255,255,.07);
+    background: rgba(0,0,0,.25);
+  }
+  .brand { font-weight: 700; letter-spacing: 3px; font-size: 1.05rem; color: var(--mc-accent); }
+  .brand small { letter-spacing: 1px; font-weight: 400; color: var(--mc-muted); margin-left: 6px; }
+  #clock { font-variant-numeric: tabular-nums; color: var(--mc-muted); font-size: .9rem; }
+  .gauges { display: flex; gap: 12px; margin-left: auto; align-items: center; }
+  .gauge { display: flex; align-items: center; gap: 5px; font-size: .85rem; cursor: pointer; }
+  .gauge .bar {
+    width: 44px; height: 7px; border-radius: 4px;
+    background: rgba(255,255,255,.12); overflow: hidden;
+  }
+  .gauge .bar i { display: block; height: 100%; border-radius: 4px; background: var(--mc-ok); transition: width .4s, background .4s; }
+  .gauge .bar i.low { background: var(--mc-danger); }
+  #powerBtn {
+    width: 36px; height: 36px; border-radius: 50%;
+    border: 1px solid rgba(255,255,255,.2);
+    background: radial-gradient(circle at 35% 30%, #4a4a50, #222);
+    color: var(--mc-ok); font-size: 1.05rem; cursor: pointer;
+    transition: transform .15s, color .3s;
+  }
+  #powerBtn:hover { transform: scale(1.08); }
+  #powerBtn.off { color: #666; }
+
+  /* ----- Alerte ----- */
+  #alert {
+    display: none;
+    padding: 7px 16px; font-size: .85rem;
+    background: rgba(224,93,75,.14); color: #f0a79b;
+    border-bottom: 1px solid rgba(224,93,75,.25);
+  }
+  #alert.visible { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+  #alert button {
+    border: 1px solid rgba(240,167,155,.5); background: transparent; color: #f0a79b;
+    border-radius: 8px; padding: 3px 10px; font-size: .8rem; cursor: pointer;
+  }
+
+  /* ----- Grille boissons ----- */
+  #menuGrid {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 10px;
+    padding: 16px;
+  }
+  .bev {
+    position: relative;
+    display: flex; flex-direction: column; align-items: center; gap: 6px;
+    padding: 16px 8px 12px;
+    border-radius: var(--radius);
+    background: linear-gradient(160deg, var(--mc-card), #1a140f);
+    border: 1px solid rgba(255,255,255,.06);
+    cursor: pointer;
+    transition: transform .14s, background .2s, border-color .2s;
+  }
+  .bev:hover { transform: translateY(-3px); background: var(--mc-card-hover); border-color: rgba(213,155,92,.45); }
+  .bev:active { transform: scale(.97); }
+  .bev .icon { font-size: 1.9rem; filter: drop-shadow(0 3px 6px rgba(0,0,0,.45)); }
+  .bev .name { font-size: .82rem; text-align: center; }
+  .bev .count {
+    position: absolute; top: 6px; right: 8px;
+    font-size: .68rem; color: var(--mc-muted); font-variant-numeric: tabular-nums;
+  }
+
+  footer {
+    display: flex; justify-content: space-between; align-items: center;
+    padding: 10px 16px;
+    color: var(--mc-muted); font-size: .8rem;
+    border-top: 1px solid rgba(255,255,255,.06);
+  }
+
+  /* ----- Overlays ----- */
+  .overlay {
+    position: absolute; inset: 0; z-index: 10;
+    display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px;
+    background: rgba(10,7,5,.92); backdrop-filter: blur(4px);
+  }
+  .hidden { display: none !important; }
+
+  /* Écran éteint */
+  #offScreen { gap: 20px; }
+  #offScreen .logo { font-size: 1.3rem; letter-spacing: 6px; color: #4b4b50; }
+  #offScreen button {
+    width: 72px; height: 72px; border-radius: 50%; font-size: 1.7rem;
+    border: 2px solid rgba(255,255,255,.18);
+    background: radial-gradient(circle at 35% 30%, #3c3c42, #19191c);
+    color: var(--mc-accent); cursor: pointer; transition: transform .15s;
+  }
+  #offScreen button:hover { transform: scale(1.08); }
+
+  /* Modal options */
+  #optionsModal .panel {
+    width: min(420px, 92%);
+    background: linear-gradient(170deg, #241b14, #17110c);
+    border: 1px solid rgba(213,155,92,.35);
+    border-radius: 18px;
+    padding: 20px 22px;
+    display: flex; flex-direction: column; gap: 16px;
+  }
+  #optionsModal h2 { font-size: 1.1rem; display: flex; align-items: center; gap: 10px; }
+  .opt-row { display: flex; flex-direction: column; gap: 7px; }
+  .opt-row label { font-size: .78rem; text-transform: uppercase; letter-spacing: 1.5px; color: var(--mc-muted); }
+  .seg { display: flex; gap: 8px; }
+  .seg button {
+    flex: 1; padding: 9px 0; border-radius: 10px;
+    border: 1px solid rgba(255,255,255,.14);
+    background: rgba(255,255,255,.05); color: var(--mc-text);
+    cursor: pointer; font-size: .88rem; transition: all .15s;
+  }
+  .seg button.sel {
+    background: linear-gradient(160deg, var(--mc-accent), var(--mc-accent-dark));
+    border-color: transparent; color: #221507; font-weight: 600;
+  }
+  .modal-actions { display: flex; gap: 10px; margin-top: 4px; }
+  .btn {
+    flex: 1; padding: 11px 0; border-radius: 12px; font-size: .95rem; cursor: pointer;
+    border: 1px solid rgba(255,255,255,.15); background: rgba(255,255,255,.06); color: var(--mc-text);
+    transition: transform .12s, filter .15s;
+  }
+  .btn:hover { filter: brightness(1.15); }
+  .btn:active { transform: scale(.97); }
+  .btn.primary {
+    background: linear-gradient(160deg, var(--mc-accent), var(--mc-accent-dark));
+    border: none; color: #221507; font-weight: 700;
+  }
+  .btn.danger { background: rgba(224,93,75,.2); border-color: rgba(224,93,75,.5); color: #f0a79b; }
+
+  /* Préparation en cours */
+  #brewOverlay h2 { font-size: 1.15rem; display: flex; align-items: center; gap: 10px; }
+  #brewOverlay .sub { color: var(--mc-muted); font-size: .85rem; }
+  .cup-wrap { position: relative; width: 120px; height: 150px; }
+  .steam {
+    position: absolute; top: 64px; left: 74%;
+    font-size: 1.1rem; animation: steam 1.8s ease-in-out infinite; opacity: .7;
+  }
+  @keyframes steam {
+    0%   { transform: translate(-50%, 4px) scale(.9); opacity: .25; }
+    50%  { transform: translate(-50%, -4px) scale(1.05); opacity: .8; }
+    100% { transform: translate(-50%, -12px) scale(.95); opacity: 0; }
+  }
+  .cup {
+    position: absolute; bottom: 0; left: 50%; transform: translateX(-50%);
+    width: 64px; height: 56px;
+    border: 3px solid #cbb9a4; border-top: none;
+    border-radius: 0 0 20px 20px;
+    overflow: hidden; background: rgba(255,255,255,.04);
+  }
+  .cup::after {
+    content: ""; position: absolute; top: 10px; right: -18px;
+    width: 18px; height: 24px;
+    border: 3px solid #cbb9a4; border-left: none; border-radius: 0 12px 12px 0;
+  }
+  .cup .fill {
+    position: absolute; bottom: 0; left: 0; right: 0; height: 0%;
+    background: linear-gradient(180deg, #a56a35, #5c3317);
+    transition: height .8s linear;
+  }
+  /* Buses : buse café fixe + buse latérale amovible (carafe à lait OU buse d'eau chaude) */
+  .spouts {
+    position: absolute; top: 4px; left: 50%; transform: translateX(-50%);
+    display: flex; gap: 20px;
+  }
+  .spout {
+    position: relative; width: 16px; height: 24px;
+    background: linear-gradient(180deg, #55555c, #2a2a2e);
+    border-radius: 3px 3px 6px 6px;
+    box-shadow: inset 0 1px 0 rgba(255,255,255,.25);
+    opacity: .35; transition: opacity .3s;
+  }
+  .spout.active { opacity: 1; }
+  .spout .stream {
+    position: absolute; top: 100%; left: 50%; transform: translateX(-50%);
+    width: 4px; height: 64px; border-radius: 2px;
+    display: none;
+  }
+  .spout.active .stream { display: block; animation: drip .9s linear infinite; }
+  .stream.coffee { background: linear-gradient(180deg, transparent, #7a4a22); }
+  .stream.milk   { background: linear-gradient(180deg, transparent, #f2ead9); }
+  .stream.water  { background: linear-gradient(180deg, transparent, #9ed2e8); }
+  @keyframes drip { 0% { opacity: 0; } 25% { opacity: 1; } 100% { opacity: .85; } }
+  .progress {
+    width: min(320px, 80%); height: 10px; border-radius: 6px;
+    background: rgba(255,255,255,.1); overflow: hidden;
+  }
+  .progress i {
+    display: block; height: 100%; width: 0%;
+    border-radius: 6px;
+    background: linear-gradient(90deg, var(--mc-accent-dark), var(--mc-accent));
+    transition: width .8s linear;
+  }
+  #brewPct { font-variant-numeric: tabular-nums; color: var(--mc-accent); font-weight: 600; }
+
+  /* Toast */
+  #toast {
+    position: absolute; left: 50%; bottom: 14px; transform: translateX(-50%) translateY(20px);
+    max-width: 90%;
+    background: #2b211a; border: 1px solid rgba(213,155,92,.5);
+    color: var(--mc-text); font-size: .88rem;
+    padding: 10px 18px; border-radius: 12px;
+    opacity: 0; pointer-events: none;
+    transition: opacity .25s, transform .25s;
+    z-index: 50; text-align: center;
+  }
+  #toast.visible { opacity: 1; transform: translateX(-50%) translateY(0); }
+
+  @media (max-width: 520px) {
+    #menuGrid { grid-template-columns: repeat(2, 1fr); }
+  }
+</style>
+</head>
+<body>
+<div class="machine">
+  <div class="screen" id="screenEl">
+    <header>
+      <div class="brand">BARISTA<small>DL-5200</small></div>
+      <div id="clock">--:--</div>
+      <div class="gauges" id="gauges" title="Cliquer pour remplir les réservoirs">
+        <div class="gauge">💧<span class="bar"><i id="gWater"></i></span></div>
+        <div class="gauge">🫘<span class="bar"><i id="gBeans"></i></span></div>
+        <div class="gauge">🥛<span class="bar"><i id="gMilk"></i></span></div>
+      </div>
+      <button id="powerBtn" title="Marche / Arrêt">⏻</button>
+    </header>
+
+    <div id="alert"><span id="alertText"></span><button id="refillBtn">Remplir</button></div>
+
+    <main id="menuGrid"></main>
+
+    <footer>
+      <span id="totalBrews">—</span>
+      <span>✨ Touchez une boisson pour lancer la préparation</span>
+    </footer>
+
+    <!-- Machine éteinte -->
+    <div id="offScreen" class="overlay hidden">
+      <div class="logo">B A R I S T A</div>
+      <button id="powerOnBtn" title="Allumer">⏻</button>
+      <div style="color:#55555a;font-size:.85rem">Appuyez pour allumer</div>
+    </div>
+
+    <!-- Options de préparation -->
+    <div id="optionsModal" class="overlay hidden">
+      <div class="panel">
+        <h2><span id="optIcon">☕</span><span id="optName">Espresso</span></h2>
+        <div class="opt-row">
+          <label>Taille</label>
+          <div class="seg" id="sizeSeg">
+            <button data-v="S">S · Court</button>
+            <button data-v="M" class="sel">M · Moyen</button>
+            <button data-v="L">L · Long</button>
+          </div>
+        </div>
+        <div class="opt-row">
+          <label>Intensité</label>
+          <div class="seg" id="intSeg">
+            <button data-v="douce">Douce</button>
+            <button data-v="normale" class="sel">Normale</button>
+            <button data-v="forte">Forte</button>
+          </div>
+        </div>
+        <div class="modal-actions">
+          <button class="btn" id="cancelBtn">Annuler</button>
+          <button class="btn primary" id="brewBtn">☕ Préparer</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Préparation en cours -->
+    <div id="brewOverlay" class="overlay hidden">
+      <h2><span id="brewIcon">☕</span><span id="brewName">…</span></h2>
+      <div class="sub" id="brewSub"></div>
+      <div class="cup-wrap">
+        <div class="spouts">
+          <div class="spout" id="spoutCoffee" title="Buse café"><i class="stream coffee" id="streamCoffee"></i></div>
+          <div class="spout hidden" id="spoutSide" title="Buse lait"><i class="stream milk" id="streamSide"></i></div>
+        </div>
+        <div class="steam">♨️</div>
+        <div class="cup"><div class="fill" id="cupFill"></div></div>
+      </div>
+      <div class="sub" id="nozzleLabel"></div>
+      <div class="progress"><i id="brewBar"></i></div>
+      <div><span id="brewPct">0 %</span> <span class="sub" id="brewEta"></span></div>
+      <button class="btn danger" id="stopBtn" style="flex:none;padding:10px 26px">⏹ Arrêter</button>
+    </div>
+
+    <div id="toast"></div>
+  </div>
+</div>
+
+<script>
+'use strict';
+// ====================================================================
+// MCP Apps — JSON-RPC 2.0 sur postMessage (spec 2026-01-26)
+// ====================================================================
+const PROTOCOL_VERSION = '2026-01-26';
+let nextId = 1;
+const pending = new Map();
+
+window.addEventListener('message', (ev) => {
+  const m = ev.data;
+  if (!m || m.jsonrpc !== '2.0') return;
+
+  // Réponse à l'une de nos requêtes
+  if (m.method === undefined && m.id !== undefined) {
+    const p = pending.get(m.id);
+    if (!p) return;
+    pending.delete(m.id);
+    if (m.error) p.reject(new Error(m.error.message || 'Erreur hôte'));
+    else p.resolve(m.result);
+    return;
+  }
+  // Requête de l'hôte (ping, ui/resource-teardown…) : on acquitte
+  if (m.method !== undefined && m.id !== undefined) {
+    window.parent.postMessage({ jsonrpc: '2.0', id: m.id, result: {} }, '*');
+    return;
+  }
+  // Notification de l'hôte
+  if (m.method) onNotification(m.method, m.params);
+});
+
+function request(method, params) {
+  const id = nextId++;
+  return new Promise((resolve, reject) => {
+    pending.set(id, { resolve, reject });
+    window.parent.postMessage({ jsonrpc: '2.0', id, method, params }, '*');
+  });
+}
+function notify(method, params) {
+  window.parent.postMessage({ jsonrpc: '2.0', method, params }, '*');
+}
+
+function onNotification(method, params) {
+  if (method === 'ui/notifications/tool-result') applyToolResult(params);
+  else if (method === 'ui/notifications/tool-cancelled') showToast('Préparation annulée par l\u2019hôte');
+}
+
+// ====================================================================
+// Appels de tools (proxy via l'hôte vers le serveur Barista)
+// ====================================================================
+function extractState(result) {
+  if (!result) return null;
+  if (result.structuredContent && result.structuredContent.menu) return result.structuredContent;
+  const text = (result.content || []).find(c => c.type === 'text')?.text;
+  if (!text) return null;
+  try { const s = JSON.parse(text); return s && s.menu ? s : null; } catch { return null; }
+}
+
+function applyToolResult(result) {
+  if (result?.isError) {
+    showToast((result.content || []).find(c => c.type === 'text')?.text || 'Erreur machine');
+    return;
+  }
+  const s = extractState(result);
+  if (s) setState(s);
+}
+
+async function callTool(name, args) {
+  const res = await request('tools/call', { name, arguments: args || {} });
+  if (res?.isError) {
+    throw new Error((res.content || []).find(c => c.type === 'text')?.text || 'Erreur machine');
+  }
+  return extractState(res);
+}
+
+function updateModelContext(text) {
+  request('ui/update-model-context', { content: [{ type: 'text', text }] }).catch(() => {});
+}
+
+// ====================================================================
+// État + rendu
+// ====================================================================
+let state = null;
+let pollTimer = null;
+let lastCompletedAt = null;
+let selectedBev = null;
+let selSize = 'M';
+let selIntensity = 'normale';
+
+const $ = (id) => document.getElementById(id);
+
+function setState(s) {
+  const prevBrewing = state?.brewing;
+  state = s;
+
+  // Détection de fin de préparation
+  if (prevBrewing && !s.brewing && s.lastCompleted && s.lastCompleted.completedAt !== lastCompletedAt) {
+    lastCompletedAt = s.lastCompleted.completedAt;
+    showToast(`${s.lastCompleted.icon} ${s.lastCompleted.beverageName} prêt·e — bonne dégustation !`);
+    updateModelContext(`La machine Barista vient de terminer : ${s.lastCompleted.beverageName}.`);
+  } else if (s.lastCompleted) {
+    lastCompletedAt = s.lastCompleted.completedAt;
+  }
+
+  render();
+  ensurePolling();
+}
+
+function render() {
+  if (!state) return;
+
+  // Power
+  $('offScreen').classList.toggle('hidden', state.powerOn);
+  $('powerBtn').classList.toggle('off', !state.powerOn);
+
+  // Jauges
+  setGauge('gWater', state.waterLevel);
+  setGauge('gBeans', state.beansLevel);
+  setGauge('gMilk', state.milkLevel);
+
+  // Alerte
+  const alertEl = $('alert');
+  if (state.alert) { $('alertText').textContent = state.alert; alertEl.classList.add('visible'); }
+  else alertEl.classList.remove('visible');
+
+  // Menu
+  const grid = $('menuGrid');
+  grid.innerHTML = '';
+  for (const b of state.menu) {
+    const card = document.createElement('div');
+    card.className = 'bev';
+    card.innerHTML = `<span class="count">${state.counters[b.id] ?? 0}</span>` +
+      `<span class="icon">${b.icon}</span><span class="name">${b.name}</span>`;
+    card.addEventListener('click', () => openOptions(b));
+    grid.appendChild(card);
+  }
+
+  $('totalBrews').textContent = `${state.totalBrews} boissons servies`;
+
+  // Préparation en cours
+  const brewing = state.brewing;
+  $('brewOverlay').classList.toggle('hidden', !brewing);
+  if (brewing) {
+    $('brewIcon').textContent = brewing.icon;
+    $('brewName').textContent = brewing.beverageName;
+    $('brewSub').textContent = `Taille ${brewing.size} · intensité ${brewing.intensity}`;
+    $('brewBar').style.width = brewing.progress + '%';
+    $('cupFill').style.height = brewing.progress + '%';
+    $('brewPct').textContent = brewing.progress + ' %';
+    $('brewEta').textContent = `· ${brewing.secondsRemaining} s restantes`;
+    updateNozzles(brewing);
+  }
+}
+
+// Une seule buse débite à la fois : la buse café (fixe) ou la buse
+// latérale amovible — carafe à lait OU buse d'eau chaude, jamais les deux.
+function updateNozzles(brewing) {
+  const bev = state.menu?.find(b => b.id === brewing.beverageId);
+  const isWater = brewing.beverageId === 'hot_water';
+  const hasMilk = !!bev && bev.milkUse > 0;
+
+  const coffee = $('spoutCoffee');
+  const side = $('spoutSide');
+
+  // Buse latérale : présente seulement si lait ou eau chaude, avec le bon embout
+  side.classList.toggle('hidden', !isWater && !hasMilk);
+  $('streamSide').className = 'stream ' + (isWater ? 'water' : 'milk');
+  side.title = isWater ? "Buse d'eau chaude" : 'Buse lait';
+
+  // Eau chaude : la buse café n'est pas utilisée, seule la buse d'eau est montée
+  coffee.classList.toggle('hidden', isWater);
+
+  // Phase active : lait d'abord (proportionnel à la recette), café ensuite
+  let phase = 'coffee';
+  if (isWater) phase = 'side';
+  else if (hasMilk) {
+    const milkShare = (bev.milkUse / (bev.milkUse + bev.waterUse)) * 100;
+    phase = brewing.progress < milkShare ? 'side' : 'coffee';
+  }
+  coffee.classList.toggle('active', phase === 'coffee');
+  side.classList.toggle('active', phase === 'side');
+
+  $('nozzleLabel').textContent =
+    phase === 'coffee' ? '☕ Buse café en service'
+    : isWater ? "💧 Buse d'eau chaude en service"
+    : '🥛 Buse lait en service';
+
+  // Couleur du contenu de la tasse selon la boisson
+  $('cupFill').style.background =
+    isWater ? 'linear-gradient(180deg, #bfe3f2, #8cc5dd)'
+    : hasMilk ? 'linear-gradient(180deg, #a56a35, #f2ead9)'
+    : 'linear-gradient(180deg, #a56a35, #5c3317)';
+}
+
+function setGauge(id, value) {
+  const el = $(id);
+  el.style.width = value + '%';
+  el.classList.toggle('low', value < 15);
+}
+
+// ====================================================================
+// Interactions
+// ====================================================================
+function openOptions(bev) {
+  if (!state?.powerOn || state?.brewing) return;
+  selectedBev = bev;
+  $('optIcon').textContent = bev.icon;
+  $('optName').textContent = bev.name;
+  $('optionsModal').classList.remove('hidden');
+}
+
+function wireSeg(segId, onSelect) {
+  $(segId).querySelectorAll('button').forEach(btn => {
+    btn.addEventListener('click', () => {
+      $(segId).querySelectorAll('button').forEach(b => b.classList.remove('sel'));
+      btn.classList.add('sel');
+      onSelect(btn.dataset.v);
+    });
+  });
+}
+wireSeg('sizeSeg', v => selSize = v);
+wireSeg('intSeg', v => selIntensity = v);
+
+$('cancelBtn').addEventListener('click', () => $('optionsModal').classList.add('hidden'));
+
+$('brewBtn').addEventListener('click', async () => {
+  if (!selectedBev) return;
+  $('optionsModal').classList.add('hidden');
+  try {
+    const s = await callTool('barista_brew', { beverageId: selectedBev.id, size: selSize, intensity: selIntensity });
+    if (s) setState(s);
+    updateModelContext(`L'utilisateur a lancé un ${selectedBev.name} (taille ${selSize}, intensité ${selIntensity}) depuis l'écran Barista.`);
+  } catch (e) { showToast(e.message); }
+});
+
+$('stopBtn').addEventListener('click', async () => {
+  try { const s = await callTool('barista_stop'); if (s) setState(s); showToast('⏹ Préparation arrêtée'); }
+  catch (e) { showToast(e.message); }
+});
+
+async function togglePower(on) {
+  try { const s = await callTool('barista_power', { on }); if (s) setState(s); }
+  catch (e) { showToast(e.message); }
+}
+$('powerBtn').addEventListener('click', () => togglePower(!state?.powerOn));
+$('powerOnBtn').addEventListener('click', () => togglePower(true));
+
+async function refill() {
+  try { const s = await callTool('barista_refill'); if (s) setState(s); showToast('✅ Réservoirs remplis à 100 %'); }
+  catch (e) { showToast(e.message); }
+}
+$('refillBtn').addEventListener('click', refill);
+$('gauges').addEventListener('click', refill);
+
+// ====================================================================
+// Polling pendant la préparation
+// ====================================================================
+function ensurePolling() {
+  if (state?.brewing && !pollTimer) {
+    pollTimer = setInterval(async () => {
+      try { const s = await callTool('barista_get_state'); if (s) setState(s); } catch { /* transitoire */ }
+    }, 900);
+  } else if (!state?.brewing && pollTimer) {
+    clearInterval(pollTimer);
+    pollTimer = null;
+  }
+}
+
+// ====================================================================
+// Divers UI
+// ====================================================================
+let toastTimer = null;
+function showToast(msg) {
+  const t = $('toast');
+  t.textContent = msg;
+  t.classList.add('visible');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => t.classList.remove('visible'), 3500);
+}
+
+function startClock() {
+  const tick = () => {
+    const d = new Date();
+    $('clock').textContent = d.toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' });
+  };
+  tick();
+  setInterval(tick, 15000);
+}
+
+function observeSize() {
+  if (!('ResizeObserver' in window)) return;
+  let last = 0;
+  const ro = new ResizeObserver(() => {
+    const h = Math.ceil(document.body.scrollHeight);
+    if (h !== last) { last = h; notify('ui/notifications/size-changed', { height: h }); }
+  });
+  ro.observe(document.body);
+}
+
+// ====================================================================
+// Initialisation (handshake MCP Apps)
+// ====================================================================
+(async function init() {
+  startClock();
+  try {
+    await request('ui/initialize', {
+      protocolVersion: PROTOCOL_VERSION,
+      clientInfo: { name: 'barista-machine-ui', version: '1.0.0' },
+      capabilities: {},
+      appCapabilities: { availableDisplayModes: ['inline'] },
+    });
+  } catch { /* hôte plus ancien : on tente quand même */ }
+  notify('ui/notifications/initialized', {});
+  observeSize();
+
+  // État initial : l'hôte envoie normalement ui/notifications/tool-result ;
+  // sinon on le demande nous-mêmes après un court délai.
+  setTimeout(async () => {
+    if (!state) {
+      try { const s = await callTool('barista_get_state'); if (s) setState(s); }
+      catch (e) { showToast(e.message); }
+    }
+  }, 700);
+})();
+</script>
+</body>
+</html>
