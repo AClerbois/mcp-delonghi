@@ -54,7 +54,12 @@ public static class EcamPacket
         int profile = 2, int intensity = 1, Dictionary<int, int>? overrides = null)
     {
         // Already a brew command
-        if (recipe[0] == 0x0D) return recipe;
+        if (recipe[0] == 0x0D)
+        {
+            if (overrides is { Count: > 0 })
+                throw new InvalidOperationException("Cannot override the quantity of a prebuilt brew command.");
+            return recipe;
+        }
 
         byte bevId = recipe[5];
         var raw = recipe.AsSpan(6, recipe.Length - 8); // skip 6-byte header, skip 2-byte CRC
@@ -68,6 +73,7 @@ public static class EcamPacket
         }
 
         var brewParams = new List<byte>();
+        var appliedOverrides = new HashSet<int>();
         int i = 0;
         while (i < raw.Length)
         {
@@ -80,6 +86,7 @@ public static class EcamPacket
                     brewParams.Add(raw[i]);
                     if (overrides is not null && overrides.TryGetValue(pid, out var ov))
                     {
+                        appliedOverrides.Add(pid);
                         brewParams.Add((byte)(ov >> 8));
                         brewParams.Add((byte)(ov & 0xFF));
                     }
@@ -103,6 +110,9 @@ public static class EcamPacket
             }
             else break;
         }
+
+        if (overrides is not null && overrides.Keys.Any(pid => !appliedOverrides.Contains(pid)))
+            throw new InvalidOperationException("The requested quantity cannot be applied to this recipe.");
 
         brewParams.AddRange([27, 1]); // IDX_LEN=1 (matches app behavior)
 

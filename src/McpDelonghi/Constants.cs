@@ -110,9 +110,14 @@ public static class Constants
 
     // Beverages that require the Latte Crema milk module (accessory param id 28 > 1)
     public static readonly IReadOnlySet<string> MilkBeverages =
-        new HashSet<string>(["cappuccino", "latte_macchiato", "caffelatte", "flat_white",
-                              "espresso_macchiato", "hot_milk", "cortado",
-                              "cappuccino_doppio", "cappuccino_reverse"]);
+        new HashSet<string>(["cappuccino", "latte_macchiato", "latte_macch", "caffelatte", "flat_white",
+                              "espresso_macchiato", "espr_macch", "hot_milk", "cortado",
+                              "cappuccino_doppio", "capp_doppio_pl", "cappuccino_reverse", "capp_reverse",
+                              "i_caffelatte", "i_capp_mix", "i_cappuccino", "i_coldmilk", "i_flatwhite",
+                              "i_latte_macch", "m_caffelatte", "m_capp_mix", "m_cappuccino",
+                              "m_flat_white", "m_hot_milk", "m_latte_macch", "mi_cafflatt", "mi_capp",
+                              "mi_capp_mix", "mi_cold_milk", "mi_flat_white", "mi_latte_macch",
+                              "d_cb_latte", "e_cb_cappuccino", "g_cb_latte_mug", "h_cb_capp_mug"]);
 
     // 16-bit parameter IDs in ECAM recipe packets (3 bytes instead of 2)
     public static readonly IReadOnlySet<int> BigParams = new HashSet<int>([1, 9, 15]); // COFFEE, MILK, HOT_WATER

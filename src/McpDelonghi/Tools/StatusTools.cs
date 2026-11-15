@@ -1,4 +1,5 @@
 using McpDelonghi.Api;
+using ModelContextProtocol;
 using ModelContextProtocol.Server;
 using System.ComponentModel;
 using System.Text.Json;
@@ -8,14 +9,14 @@ namespace McpDelonghi.Tools;
 [McpServerToolType]
 public sealed class StatusTools(AylaApiClient api)
 {
-    [McpServerTool, Description(
+    [McpServerTool(ReadOnly = true), Description(
         "Returns the current status of the De'Longhi coffee machine: state, " +
         "active profile, accessory, and any active alarms.")]
     public async Task<string> get_machine_status(CancellationToken ct)
     {
         var monitor = await api.GetMonitorAsync(ct);
         if (monitor is null)
-            return "Could not retrieve machine status. Is the machine connected?";
+            throw new McpException("Could not retrieve machine status. Is the machine connected?");
 
         var result = new
         {
@@ -25,12 +26,12 @@ public sealed class StatusTools(AylaApiClient api)
             accessory     = monitor.AccessoryName,
             alarms        = monitor.Alarms,
             blocking      = monitor.BlockingAlarms,
-            ready_to_brew = monitor.StateCode == 2 && !monitor.HasBlockingAlarm,
+            ready_to_brew = monitor.ReadyToBrew,
         };
         return JsonSerializer.Serialize(result, JsonOptions.Default);
     }
 
-    [McpServerTool, Description(
+    [McpServerTool(ReadOnly = true), Description(
         "Returns maintenance metrics: grounds container percentage (0-100), " +
         "filter lifetime percentage, and total descale count.")]
     public async Task<string> get_maintenance_info(CancellationToken ct)
@@ -45,7 +46,7 @@ public sealed class StatusTools(AylaApiClient api)
         return JsonSerializer.Serialize(result, JsonOptions.Default);
     }
 
-    [McpServerTool, Description(
+    [McpServerTool(ReadOnly = true), Description(
         "Returns lifetime beverage counters: total beverages, espressos, " +
         "cappuccinos, latte macchiatos, and other drinks.")]
     public async Task<string> get_beverage_counters(CancellationToken ct)
@@ -54,7 +55,7 @@ public sealed class StatusTools(AylaApiClient api)
         return JsonSerializer.Serialize(counters, JsonOptions.Default);
     }
 
-    [McpServerTool, Description(
+    [McpServerTool(ReadOnly = true), Description(
         "Returns the list of user profiles configured on the De'Longhi machine. " +
         "Each profile has a number (1-3 are usable with brew_beverage) and a name " +
         "set by the user in the De'Longhi Coffee Link app.")]
@@ -68,7 +69,7 @@ public sealed class StatusTools(AylaApiClient api)
         return JsonSerializer.Serialize(result, JsonOptions.Default);
     }
 
-    [McpServerTool, Description(
+    [McpServerTool(ReadOnly = true), Description(
         "Use to explore available properties for development purposes.")]
     public async Task<string> get_raw_properties(CancellationToken ct)
     {

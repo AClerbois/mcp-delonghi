@@ -13,7 +13,7 @@ public sealed class MachineryTools(AylaApiClient api)
     public async Task<string> power_on(CancellationToken ct)
     {
         await api.PowerOnAsync(ct);
-        return "Power-on command sent. The machine is heating up (allow ~30-60 seconds).";
+        return "Power-on command sent. The machine's response has not been confirmed.";
     }
 
     [McpServerTool, Description(
@@ -21,6 +21,6 @@ public sealed class MachineryTools(AylaApiClient api)
     public async Task<string> power_off(CancellationToken ct)
     {
         await api.PowerOffAsync(ct);
-        return "Power-off command sent. The machine is entering standby.";
+        return "Power-off command sent. The machine's response has not been confirmed.";
     }
 }

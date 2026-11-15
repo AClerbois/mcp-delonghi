@@ -215,26 +215,19 @@ public sealed class AylaApiClient
         var dsn = await GetDsnAsync(ct);
 
         // Pre-brew safety check
-        var monitor = await GetMonitorAsync(ct);
-        if (monitor is not null)
-        {
-            if (monitor.StateCode == 0)
-                throw new DelonghiApiException($"Cannot brew '{beverageKey}': machine is Off. Power on first.");
-            if (monitor.StateCode == 3)
-                throw new DelonghiApiException($"Cannot brew '{beverageKey}': machine is already Brewing.");
-            if (monitor.StateCode is 5 or 8 or 9 or 1 or 6)
-                throw new DelonghiApiException(
-                    $"Cannot brew '{beverageKey}': machine is busy ({monitor.MachineState}).");
-            if (monitor.HasBlockingAlarm)
-                throw new DelonghiApiException(
-                    $"Cannot brew '{beverageKey}': {string.Join(", ", monitor.BlockingAlarms)}");
+        var monitor = await GetMonitorAsync(ct)
+            ?? throw new DelonghiApiException("Cannot brew: machine status is unavailable.");
+        if (monitor.HasBlockingAlarm)
+            throw new DelonghiApiException(
+                $"Cannot brew '{beverageKey}': {string.Join(", ", monitor.BlockingAlarms)}");
+        if (!monitor.ReadyToBrew)
+            throw new DelonghiApiException(
+                $"Cannot brew '{beverageKey}': machine is not ready ({monitor.MachineState}).");
 
-            // Milk module check
-            if (Constants.MilkBeverages.Contains(beverageKey) && monitor.AccessoryCode < 2)
-                throw new DelonghiApiException(
-                    $"Cannot brew '{beverageKey}': Latte Crema milk module required " +
-                    $"(current accessory: {monitor.AccessoryName}).");
-        }
+        if (Constants.MilkBeverages.Contains(beverageKey) && monitor.AccessoryCode is not (2 or 3))
+            throw new DelonghiApiException(
+                $"Cannot brew '{beverageKey}': Latte Crema milk module required " +
+                $"(current accessory: {monitor.AccessoryName}).");
 
         // Fetch all recipe properties
         var allProps = await GetPropertiesAsync(dsn, ct: ct);
@@ -295,7 +288,15 @@ public sealed class AylaApiClient
             overrides = new Dictionary<int, int> { [pid] = quantityMl.Value };
         }
 
-        var brewCmd = EcamPacket.RecipeToBrew(recipe, isIced, isColdBrew, profile, overrides: overrides);
+        byte[] brewCmd;
+        try
+        {
+            brewCmd = EcamPacket.RecipeToBrew(recipe, isIced, isColdBrew, profile, overrides: overrides);
+        }
+        catch (InvalidOperationException ex)
+        {
+            throw new DelonghiApiException($"Cannot brew '{beverageKey}': {ex.Message}", ex);
+        }
 
         _logger.LogInformation("Brewing {Beverage} (profile={Profile}): {Hex}",
             beverageKey, profile, Convert.ToHexString(brewCmd));

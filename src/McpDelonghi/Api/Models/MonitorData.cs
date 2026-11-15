@@ -12,6 +12,8 @@ public sealed record MonitorData(
     List<string> BlockingAlarms,
     bool HasBlockingAlarm)
 {
+    public bool ReadyToBrew => StateCode == 7 && !HasBlockingAlarm;
+
     /// <summary>
     /// Parses the Base64-encoded binary value of d302_monitor_machine.
     ///

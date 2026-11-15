@@ -2,4 +2,7 @@
   <Folder Name="/src/">
     <Project Path="src/McpDelonghi/McpDelonghi.csproj" />
   </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/McpDelonghi.Tests/McpDelonghi.Tests.csproj" />
+  </Folder>
 </Solution>

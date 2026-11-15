@@ -1,4 +1,5 @@
 using McpDelonghi.Api;
+using ModelContextProtocol;
 using ModelContextProtocol.Server;
 using System.ComponentModel;
 using System.Text.Json;
@@ -8,8 +9,9 @@ namespace McpDelonghi.Tools;
 [McpServerToolType]
 public sealed class BrewTools(AylaApiClient api)
 {
-    [McpServerTool, Description(
-        "Returns the list of beverages available on your De'Longhi machine. " +
+    [McpServerTool(ReadOnly = true), Description(
+        "Returns beverage keys discovered from recipe properties on your De'Longhi machine. " +
+        "The list may include placeholders or recipes that the machine cannot currently prepare. " +
         "Use the returned 'key' values with the brew_beverage tool.")]
     public async Task<string> get_beverages(CancellationToken ct)
     {
@@ -24,7 +26,7 @@ public sealed class BrewTools(AylaApiClient api)
     [McpServerTool, Description(
         "Brews a beverage on the De'Longhi machine. " +
         "Use 'get_beverages' first to get valid beverage keys.\n\n" +
-        "The machine must be powered on and in Ready state (no active alarms). " +
+        "The machine must be powered on and in Ready state with no blocking alarms. " +
         "Beverages requiring a milk module (cappuccino, latte_macchiato, etc.) " +
         "need the Latte Crema accessory attached.\n\n" +
         "Parameters:\n" +
@@ -33,7 +35,8 @@ public sealed class BrewTools(AylaApiClient api)
         "- quantity_ml: Optional quantity override in mL (overrides the saved recipe amount).\n" +
         "  Applies to: coffee volume for espresso/lungo/americano, milk volume for milk drinks,\n" +
         "  water volume for hot_water/tea. Typical ranges: espresso 20-60, lungo 80-200,\n" +
-        "  hot_water 50-400, milk beverages 50-300.")]
+        "  hot_water 50-400, milk beverages 50-300. The machine may reject or adjust a requested quantity. " +
+        "A successful response confirms only that the command was sent, not that preparation succeeded.")]
     public async Task<string> brew_beverage(
         [Description("Beverage key from get_beverages (e.g. 'espresso', 'cappuccino')")]
         string beverage_key,
@@ -44,23 +47,24 @@ public sealed class BrewTools(AylaApiClient api)
         CancellationToken ct = default)
     {
         if (string.IsNullOrWhiteSpace(beverage_key))
-            return "Error: beverage_key is required.";
+            throw new McpException("beverage_key is required.");
 
         if (profile is < 1 or > 3)
-            return "Error: profile must be 1, 2, or 3.";
+            throw new McpException("profile must be 1, 2, or 3.");
 
         if (quantity_ml is < 1 or > 1000)
-            return "Error: quantity_ml must be between 1 and 1000.";
+            throw new McpException("quantity_ml must be between 1 and 1000.");
 
         try
         {
             await api.BrewBeverageAsync(beverage_key, profile, quantity_ml, ct);
             var qtyInfo = quantity_ml.HasValue ? $", {quantity_ml}ml" : "";
-            return $"Brewing '{beverage_key}' (profile {profile}{qtyInfo})... Enjoy!";
+            return $"Command sent for '{beverage_key}' (profile {profile}{qtyInfo}). " +
+                   "The machine's acceptance and the dispensed quantity have not been confirmed.";
         }
         catch (DelonghiApiException ex)
         {
-            return $"Cannot brew: {ex.Message}";
+            throw new McpException(ex.Message, ex);
         }
     }
 
@@ -70,6 +74,6 @@ public sealed class BrewTools(AylaApiClient api)
     public async Task<string> stop_beverage(CancellationToken ct)
     {
         await api.StopBrewAsync(ct);
-        return "Stop command sent. Current beverage preparation cancelled.";
+        return "Stop command sent. Cancellation has not been confirmed.";
     }
 }
