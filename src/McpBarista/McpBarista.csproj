@@ -4,17 +4,21 @@
     <TargetFramework>net11.0</TargetFramework>
     <ImplicitUsings>enable</ImplicitUsings>
     <Nullable>enable</Nullable>
-    <!-- MCP Apps APIs are experimental (MCPEXP003) -->
-    <NoWarn>$(NoWarn);MCPEXP003</NoWarn>
+    <!-- MCP Apps (MCPEXP003) and MCP Skills (MCPEXP005) APIs are experimental -->
+    <NoWarn>$(NoWarn);MCPEXP003;MCPEXP005</NoWarn>
   </PropertyGroup>
 
   <ItemGroup>
     <EmbeddedResource Include="UI\machine.html" />
+    <!-- Agent Skills servis par l'extension MCP Skills (un dossier par skill) -->
+    <Content Include="Skills\**" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 
   <ItemGroup>
     <PackageReference Include="ModelContextProtocol.AspNetCore" Version="2.4.0" />
     <PackageReference Include="ModelContextProtocol.Extensions.Apps" Version="2.4.0" />
+    <PackageReference Include="ModelContextProtocol.Extensions.Skills" Version="2.4.0" />
+    <PackageReference Include="ModelContextProtocol.Extensions.Tasks" Version="2.4.0" />
   </ItemGroup>
 
   <ItemGroup>

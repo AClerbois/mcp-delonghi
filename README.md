@@ -46,6 +46,24 @@ screen. Tools: `show_coffee_machine`, `barista_brew`, `barista_stop`, `barista_p
 progress. The on-screen machine is an in-memory simulation (levels, counters, brew timing) —
 no credentials or real hardware required.
 
+### MCP C# SDK 2.x features showcased
+
+Besides MCP Apps, Barista demonstrates features added to the SDK since 1.2. Each one needs a
+client that supports it; the server stays usable from clients that do not.
+
+| Feature | Where | What to try |
+| --- | --- | --- |
+| **Multi Round-Trip Requests** (MRTR) | `barista_brew` | The tool asks the user to confirm before refilling an empty tank or sending a command to the real machine. Works without a session on `2026-07-28` clients. Older clients get an error telling the model to ask in chat and call again with `confirmed: true`. |
+| **Tasks** extension | `barista_brew` with `wait: true` | The call returns once the drink is ready, reporting progress. A client that opts into Tasks runs it in the background and polls it; cancelling the task (or the call) stops the brew. Other tools always answer inline. |
+| **Skills** extension | `Skills/barista/SKILL.md` | Published as `skill://barista/SKILL.md` through `skills/list` and `skills/get`; it tells an agent how to chain the Barista tools. Add a folder under `Skills/` to publish another skill. |
+| **`[McpHeader]`** | `beverageId` of `barista_brew` | `2026-07-28` clients mirror the beverage into an `Mcp-Param-Beverage` HTTP header, next to `Mcp-Method` and `Mcp-Name`. The server rejects a `2026-07-28` call that omits it. |
+| **`subscriptions/listen`** | resource `barista://machine/state` | The machine state is readable as JSON. A `2026-07-28` client that lists this URI in `resourceSubscriptions` receives `notifications/resources/updated` on every transition (brew started, finished or stopped, power, refill). |
+
+The server keeps the default stateless HTTP transport. To let clients that still use the
+`2025-11-25` handshake see the confirmation dialog, switch to hybrid sessions by setting
+`http.SessionMode = HttpServerSessionMode.StatefulForInitializeClients` in the
+`WithHttpTransport` callback of `BaristaMcpServer.cs`.
+
 ### Optional bridge to the real machine
 
 If the `DELONGHI_EMAIL` and `DELONGHI_PASSWORD` environment variables are set when the
@@ -55,6 +73,8 @@ client as `src/McpDelonghi`) in addition to updating the simulated screen. Baris
 ids are mapped to real recipe keys in `DelonghiBridge.BeverageKeyMap` (e.g.
 `lungo → long_coffee`, `latte_macchiato → latte_macch`); `ristretto` has no real recipe
 and returns an explicit error. Tank levels, refill and brew progress remain simulated.
+With the bridge enabled, `barista_brew` asks for confirmation before sending to the real
+machine unless the request comes from the on-screen dialog.
 
 Run its tests with `dotnet test tests/McpBarista.Tests/McpBarista.Tests.csproj`.
 

@@ -9,9 +9,9 @@ namespace McpBarista;
 /// Activé uniquement lorsque les variables d'environnement DELONGHI_EMAIL et
 /// DELONGHI_PASSWORD sont définies ; sinon la machine reste une pure simulation.
 /// </summary>
-public sealed class DelonghiBridge(AylaApiClient? api, ILogger<DelonghiBridge> logger)
+public class DelonghiBridge(AylaApiClient? api, ILogger<DelonghiBridge> logger)
 {
-    public bool Enabled => api is not null;
+    public virtual bool Enabled => api is not null;
 
     /// <summary>
     /// Correspondance entre les identifiants du menu Barista et les clés de recettes
@@ -32,7 +32,7 @@ public sealed class DelonghiBridge(AylaApiClient? api, ILogger<DelonghiBridge> l
         };
 
     /// <summary>Lance la préparation sur la machine réelle. No-op si le pont est désactivé.</summary>
-    public async Task BrewAsync(string beverageId, CancellationToken ct = default)
+    public virtual async Task BrewAsync(string beverageId, CancellationToken ct = default)
     {
         if (api is null) return;
 
@@ -55,7 +55,7 @@ public sealed class DelonghiBridge(AylaApiClient? api, ILogger<DelonghiBridge> l
     }
 
     /// <summary>Annule la préparation en cours sur la machine réelle.</summary>
-    public async Task StopAsync(CancellationToken ct = default)
+    public virtual async Task StopAsync(CancellationToken ct = default)
     {
         if (api is null) return;
 
@@ -70,7 +70,7 @@ public sealed class DelonghiBridge(AylaApiClient? api, ILogger<DelonghiBridge> l
     }
 
     /// <summary>Allume ou éteint la machine réelle.</summary>
-    public async Task SetPowerAsync(bool on, CancellationToken ct = default)
+    public virtual async Task SetPowerAsync(bool on, CancellationToken ct = default)
     {
         if (api is null) return;
 

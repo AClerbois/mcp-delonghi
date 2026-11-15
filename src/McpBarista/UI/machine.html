@@ -571,7 +571,8 @@ $('brewBtn').addEventListener('click', async () => {
   if (!selectedBev) return;
   $('optionsModal').classList.add('hidden');
   try {
-    const s = await callTool('barista_brew', { beverageId: selectedBev.id, size: selSize, intensity: selIntensity });
+    // L'utilisateur vient de valider dans la fenêtre d'options : pas de seconde confirmation côté serveur
+    const s = await callTool('barista_brew', { beverageId: selectedBev.id, size: selSize, intensity: selIntensity, confirmed: true });
     if (s) setState(s);
     updateModelContext(`L'utilisateur a lancé un ${selectedBev.name} (taille ${selSize}, intensité ${selIntensity}) depuis l'écran Barista.`);
   } catch (e) { showToast(e.message); }

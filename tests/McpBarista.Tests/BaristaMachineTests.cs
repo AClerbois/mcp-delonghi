@@ -79,6 +79,23 @@ public class BaristaMachineTests
     }
 
     [Fact]
+    public async Task StateChanged_fires_when_the_brew_completes_without_anyone_polling()
+    {
+        var machine = new BaristaMachine(new FastTimeProvider(1000));
+        var completed = new TaskCompletionSource<BaristaState>(TaskCreationOptions.RunContinuationsAsynchronously);
+        machine.StateChanged += state =>
+        {
+            if (state.Brewing is null && state.LastCompleted is not null)
+                completed.TrySetResult(state);
+        };
+
+        machine.StartBrew("espresso", "M", "normale");
+
+        var done = await completed.Task.WaitAsync(TimeSpan.FromSeconds(10));
+        Assert.Equal("espresso", done.LastCompleted!.BeverageId);
+    }
+
+    [Fact]
     public void Refill_restores_all_levels()
     {
         var machine = new BaristaMachine(new ManualTimeProvider());

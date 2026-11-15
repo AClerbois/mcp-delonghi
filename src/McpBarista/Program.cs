@@ -1,9 +1,6 @@
 ﻿using McpBarista;
-using McpBarista.Resources;
-using McpBarista.Tools;
 using McpDelonghi.Api;
 using McpDelonghi.Auth;
-using ModelContextProtocol.Extensions.Apps;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -37,13 +34,8 @@ else
         sp.GetRequiredService<ILogger<DelonghiBridge>>()));
 }
 
-// MCP server: HTTP transport + tools Barista + ressource UI (MCP Apps)
-builder.Services
-    .AddMcpServer()
-    .WithHttpTransport()
-    .WithTools<BaristaTools>()
-    .WithResources<BaristaUiResources>()
-    .WithMcpApps();
+// MCP server: HTTP transport + tools Barista + ressources + extensions (Apps, Tasks, Skills)
+builder.Services.AddBaristaMcpServer();
 
 var app = builder.Build();
 
