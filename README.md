@@ -22,7 +22,7 @@ Works with Claude Desktop, VS Code Copilot, Cursor, and any other MCP-compatible
 
 ## Prerequisites
 
-- .NET 10 SDK
+- .NET 11 SDK
 - A De'Longhi machine registered in the **De'Longhi Coffee Link** app (Eletta Explore, Dinamica Plus, PrimaDonna Soul, etc.)
 - The Coffee Link app **must be closed** when using the MCP server (the app holds an exclusive LAN session while open)
 
